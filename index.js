@@ -818,10 +818,32 @@ async function callPromptWriter(prompt) {
    - "comfy": a local ComfyUI. Not OpenAI-shaped at all: POST {base}/prompt with the
      whole graph, then poll {base}/history/{id} until the outputs appear, then read
      the file off {base}/view. Handled in its own function below. */
-function imgApiMode() {
+/* (Suite Hub 1.4) The Suite Hub can give this extension its drawing connection: the cloud filled there, or
+   the local ComfyUI. Only the connection — style, workflows and LoRAs stay these settings' own. Chosen
+   «own» in the hub (the default), nothing here changes. */
+function hubImg() {
+    try {
+        const h = extension_settings.tavern_rpg_engine && extension_settings.tavern_rpg_engine.images;
+        const use = h && h.use && h.use.character_lens;
+        const c = h && h.cloud, l = h && h.local;
+        if (use === 'cloud' && c && String(c.url || '').trim() && String(c.model || '').trim())
+            return { kind: 'cloud', url: String(c.url).trim().replace(/\/+$/, ''), key: String(c.key || '').trim(), model: String(c.model).trim(), mode: c.mode === 'openai' ? 'images' : c.mode === 'openrouter' ? 'chat' : 'auto' };
+        if (use === 'local' && l && String(l.url || '').trim()) return { kind: 'local', url: String(l.url).trim().replace(/\/+$/, '') };
+    } catch (e) { /* a broken hub must not stop drawing */ }
+    return null;
+}
+// what the requests are made with: the hub's connection when it gives one, these settings otherwise
+function imgConn() {
     const s = settings();
-    if (s.img.mode === 'images' || s.img.mode === 'chat' || s.img.mode === 'comfy') return s.img.mode;
-    const url = String(s.img.apiUrl || apiUrl()).toLowerCase();
+    const h = hubImg();
+    if (h && h.kind === 'local') return { apiUrl: h.url, apiKey: '', model: '', mode: 'comfy', hub: 'local' };
+    if (h) return { apiUrl: h.url, apiKey: h.key, model: h.model, mode: h.mode, hub: 'cloud' };
+    return { apiUrl: s.img.apiUrl, apiKey: s.img.apiKey, model: s.img.model, mode: s.img.mode, hub: '' };
+}
+function imgApiMode() {
+    const c = imgConn();
+    if (c.mode === 'images' || c.mode === 'chat' || c.mode === 'comfy') return c.mode;
+    const url = String(c.apiUrl || apiUrl()).toLowerCase();
     // ComfyUI's own port and name are unmistakable, and neither belongs to a cloud API
     if (/:8188(\/|$)/.test(url) || url.includes('comfyui')) return 'comfy';
     return url.includes('openrouter') ? 'chat' : 'images';
@@ -831,7 +853,7 @@ function imgApiMode() {
    The URL is taken raw, never through normalizeBase(): that helper exists to bolt
    /v1 onto OpenAI-style endpoints, and http://127.0.0.1:8188/v1 is a 404 here. */
 function comfyBase() {
-    return String(settings().img.apiUrl || '').trim().replace(/\/+$/, '');
+    return String(imgConn().apiUrl || '').trim().replace(/\/+$/, '');
 }
 
 /* %prompt_a% / %prompt_b% / %prompt_scene% exist for regional workflows. A flat tag
@@ -1121,9 +1143,11 @@ async function callImageModel(promptText, spriteDataUrl, extras = {}) {
     // extras is ignored by the cloud branches: a LoRA is a local-model idea.
     if (mode === 'comfy') return callComfyUI(promptText, spriteDataUrl, extras);
 
-    const base = String(s.img.apiUrl || apiUrl()).replace(/\/$/, '');
-    const key = String(s.img.apiKey || apiKeyVal()).trim();
-    const model = String(s.img.model || '').trim();
+    const ic = imgConn();
+    const base = String(ic.apiUrl || apiUrl()).replace(/\/$/, '');
+    // the hub's cloud brings its own key: the Analyzer's key never goes to the hub's address
+    const key = String(ic.apiKey || (ic.hub ? '' : apiKeyVal())).trim();
+    const model = String(ic.model || '').trim();
     if (!key) throw new Error('No image API key. Set it under Scene Art, or leave it empty to reuse the Analyzer key.');
     if (!model) throw new Error('No image model set. Scene Art needs its own model name.');
 
@@ -2268,12 +2292,14 @@ function renderCGApi() {
     renderComfyNote();
 
     if (isComfy) {
-        $('#cl_img_note').text(comfyBase()
+        $('#cl_img_note').text(imgConn().hub === 'local' ? `ComfyUI from the Suite Hub · ${comfyBase()}` : comfyBase()
             ? `ComfyUI format · ${comfyBase()}`
             : 'ComfyUI format · no address yet — put http://127.0.0.1:8188 in the URL field above');
         return;
     }
 
+    const ic = imgConn();
+    if (ic.hub === 'cloud') { $('#cl_img_note').text(`cloud from the Suite Hub · ${mode} format · model: ${ic.model}`); return; }
     const usingOwnKey = !!s.img.apiKey?.trim();
     const usingOwnUrl = !!s.img.apiUrl?.trim();
     $('#cl_img_note').text(
@@ -3532,6 +3558,7 @@ function installLensBridge() {
 }
 
 jQuery(async () => {
+    window.addEventListener('rpg:hub-images', () => { try { renderCGApi(); } catch (e) { /* the panel is not drawn yet */ } });
     settings();
     installLensBridge();
     const host = $('#extensions_settings2').length ? '#extensions_settings2' : '#extensions_settings';
@@ -3625,7 +3652,12 @@ jQuery(async () => {
         const fn = () => getProfile()?.text ?? '';
         try {
             const reg = getContext()?.macros?.registry ?? globalThis.macros?.registry;
-            if (reg && typeof reg.registerMacro === 'function') { reg.registerMacro('charlens', fn); return; }
+            // (1.23.2) the new registry takes an options object, not a bare function: given a function it refused
+            // ("options must be a non-null object") and {{charlens}} was not there at all
+            if (reg && typeof reg.registerMacro === 'function') {
+                reg.registerMacro('charlens', { description: 'The Character Lens profile of the current character.', returns: 'The profile text, or nothing.', handler: () => String(fn() || '') });
+                if (typeof reg.hasMacro !== 'function' || reg.hasMacro('charlens')) return;
+            }
         } catch (e) { /* fall through to the old way */ }
         try { MacrosParser.registerMacro('charlens', fn); }
         catch (e) { console.warn('[Character Lens] macro not registered:', e); }
