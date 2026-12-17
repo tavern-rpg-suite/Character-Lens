@@ -9,9 +9,9 @@ A SillyTavern extension in two halves that share one thing: **a picture of who y
 
 **🎨 Scene Art** draws the moment. Click the camera on any message and get a CG of what just happened, framed as a photograph clipped to the chat.
 
-Both halves read the same per-character profile, so you describe someone **once**.
+Both halves read the same per-character profile, so you describe someone **once**. Built as part of the **Tavern RPG Suite**, with native support for **English / Русский** UI switching.
 
-
+**Current Version:** 1.23.2
 
 ---
 
@@ -22,10 +22,22 @@ Both halves read the same per-character profile, so you describe someone **once*
 Or drop the folder into:
 
 ```text
-SillyTavern/public/scripts/extensions/third-party/Character-Lens
+SillyTavern/data/<user>/extensions/Character-Lens
 ```
 
+*(Older SillyTavern setups use `public/scripts/extensions/third-party/Character-Lens`.)*
+
 Then refresh.
+
+---
+
+## 🔗 Tavern RPG Suite Integrations
+
+Character Lens works standalone and connects automatically when sibling modules from the **Tavern RPG Suite** are present:
+
+* 📖 **RPG Living Scene (`window.RPG.lens`)** — Visual-novel mode can request full-screen CGs directly through Character Lens using your saved references, presets, and ComfyUI workflows, and keeps scenes synchronized across chat and novel view.
+* 🧩 **Tavern RPG Suite Hub** — Shares one-time image API settings (cloud or local ComfyUI), while the Analyzer automatically reuses API keys/models from other Suite extensions when your fields are left blank (and supports local LLM endpoints without a key).
+* 🗺️ **RPG Phone / RPG Dungeons / RPG Map & Locations Engine** — Other Suite extensions can read your saved per-character appearance descriptions so everyone stays consistent.
 
 ---
 
@@ -47,12 +59,16 @@ The analyzer sends the card to a model of your choice and asks for **200–300 w
 
 The result is injected into context, and you can edit it by hand at any time. **It's a text box, not a black box.**
 
-| Setting                         | What it does                                            |
-| ------------------------------- | ------------------------------------------------------- |
-| **Analyzer API**                | URL, key and model. Any OpenAI-compatible endpoint.     |
-| **In group chats inject**       | The speaker only, or everyone present.                  |
-| **Inject at / Depth / As role** | Where the guide sits in context.                        |
-| **Rewrite**                     | Regenerate the guide. Your edits are kept until you do. |
+| Setting                         | What it does                                                                  |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| **Language (`EN / RU`)**        | Switch the extension's interface between **English** and **Русский** live.    |
+| **Analyzer API**                | URL, key and model. Any OpenAI-compatible endpoint (or borrowed from Suite).  |
+| **In group chats inject**       | The speaker only, or everyone present.                                        |
+| **Analyze everyone missing**    | Batch-analyze all group members who don't have an up-to-date guide yet.       |
+| **Inject at / Depth / As role** | Where the guide sits in context (System prompt or in-chat depth + role).      |
+| **Mute / Token estimate**       | Pause injection without deleting the text, and preview estimated token usage. |
+| **Rewrite / Stale warning**     | Flags when a card is edited after its guide was generated so you can rewrite. |
+| **`{{charlens}}` & `/lens`**    | Insert the current guide via macro, or run analysis from chat via `/lens`.    |
 
 ---
 
@@ -70,11 +86,11 @@ Two backends. Pick one under **Image API → Request format**.
 | `/images/generations`            | OpenAI, most proxies                   |
 | `/chat/completions` + modalities | OpenRouter — Gemini, Grok image models |
 
-Leave the URL and key empty to reuse the Analyzer's.
+Leave the URL and key empty to reuse the Analyzer's (or pick a connection in **Tavern RPG Suite Hub**).
 
-A prompt-writer model turns the scene into a prose image prompt, while a **CG preset** shapes its style:
+A prompt-writer model turns the scene into a prose image prompt, while a **CG style preset** shapes its style:
 
-**Otome · Eroge · Shoujo · Dark Romance**
+**Otome · Eroge · Shoujo · Dark Romance** — every preset's instructions can be edited right inside the panel (and reset to default anytime), plus you can add an optional **extra style notes** line on top.
 
 The reference image, if you saved one, is sent with the request.
 
@@ -115,6 +131,8 @@ Local anime checkpoints are trained on danbooru tags, not prose, so the prompt i
 
 **Insert recommended** fills a negative prompt tuned for anime models.
 
+Live checks validate your pasted API workflow JSON (flagging missing placeholders or editor-format exports) and catch common tag mistakes (like emphasis parentheses `(tag, tag)`, heavy weights, or missing `1boy`/`1girl` count tags).
+
 ---
 
 ## 🧪 Workflows
@@ -141,7 +159,7 @@ Placeholders are substituted into the parsed graph, so quotes and newlines in a 
 
 ### 🧰 Built-in Examples
 
-Five starting points are one button each. Each reads your ComfyUI first and names a **real checkpoint**, so it runs on the first click:
+Six starting points are one button each. Each reads your ComfyUI first and names a **real checkpoint**, so it runs on the first click:
 
 * **Example: plain** — core nodes, nothing else.
 * **Example: LoRA** — adds a `LoraLoader`. Both model *and* CLIP run through it, or the trigger word never fires.
@@ -164,11 +182,12 @@ Open the character block at the bottom of the panel.
 
 It follows whoever spoke last; choosing someone by hand pins it until you switch chats.
 
-### 🖼️ Reference Image
+### 📝 Analyze Appearance & Reference Image
 
-Upload one and it is resized to **640px** automatically.
+Upload a reference image and it is resized to **640px** automatically.
 
-**Draw from** decides whether the cloud gets the picture, the description, or both.
+* **Analyze appearance** reads the character card and drafts concise physical-appearance notes for you.
+* **Draw from** decides whether the cloud gets the picture, the description, or both.
 
 ### 🏷️ Identity Tags
 
@@ -359,5 +378,3 @@ Open the console and look for:
 | 🌈 Everything tinted the reference's colour  | IPAdapter weight too high, or the reference is a full scene. Crop it. |
 | 👁️ Eyes without detail                      | Face too small in frame. Portrait canvas, then hires or FaceDetailer. |
 | 🧩 `"does not have IPAdapterUnifiedLoader…"` | The add-on is not installed — see Downloads.                          |
-
-

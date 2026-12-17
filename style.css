@@ -245,3 +245,168 @@
 .character-lens .tsx-subframe > .inline-drawer-header .inline-drawer-icon { font-size: 1em; opacity: .65; }
 .character-lens .tsx-subframe > .inline-drawer-content { padding: 0 10px 10px; }
 .character-lens .tsx-subframe .tsx-frame { background: rgba(0, 0, 0, .08); }
+
+/* ============================================================
+   Rounded dark dropdowns (.cl-pick) & custom number steppers
+   ============================================================ */
+.character-lens select:not([multiple]):not([size]) {
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    border-radius: 6px;
+    padding-right: 26px !important;
+    background-image: linear-gradient(45deg, transparent 50%, rgba(215, 224, 240, .72) 50%),
+                      linear-gradient(135deg, rgba(215, 224, 240, .72) 50%, transparent 50%) !important;
+    background-position: calc(100% - 13px) 52%, calc(100% - 9px) 52% !important;
+    background-size: 4px 4px, 4px 4px !important;
+    background-repeat: no-repeat !important;
+    transition: border-color .14s ease, box-shadow .14s ease;
+}
+.character-lens select:not([multiple]):not([size])[data-cl-open="1"],
+.character-lens select:not([multiple]):not([size]):focus-visible {
+    outline: none;
+    border-color: rgba(159, 182, 216, .65) !important;
+    box-shadow: 0 0 0 1px rgba(159, 182, 216, .28), 0 4px 12px rgba(0, 0, 0, .3);
+}
+.character-lens select:not([multiple]):not([size]) option {
+    background: #1b1b22;
+    color: #eae8f0;
+}
+
+.cl-pick {
+    position: fixed;
+    z-index: 100080;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+    background: rgba(24, 24, 31, .97);
+    backdrop-filter: blur(10px);
+    color: var(--SmartThemeBodyColor, #eae8f0);
+    border: 1px solid rgba(159, 182, 216, .28);
+    border-radius: 8px;
+    padding: 4px 0;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .55), 0 1px 0 rgba(255, 255, 255, .06) inset;
+    font: 13px/1.35 var(--mainFontFamily, "Segoe UI", system-ui, sans-serif);
+    transform-origin: top center;
+    animation: cl-pick-in .15s cubic-bezier(.2, 1, .3, 1);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(159, 182, 216, .45) transparent;
+}
+.cl-pick.up { transform-origin: bottom center; }
+.cl-pick.closing { animation: cl-pick-out .13s ease forwards; pointer-events: none; }
+.cl-pick::-webkit-scrollbar { width: 6px; }
+.cl-pick::-webkit-scrollbar-track { background: transparent; }
+.cl-pick::-webkit-scrollbar-thumb { background: rgba(159, 182, 216, .42); border-radius: 6px; }
+.cl-pick-group {
+    position: sticky;
+    top: -4px;
+    z-index: 1;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: rgba(159, 182, 216, .85);
+    background: rgba(18, 18, 24, .96);
+    padding: 5px 12px 4px;
+    margin-top: 2px;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.cl-pick-group:first-child { margin-top: 0; border-top: 0; }
+.cl-pick-opt {
+    padding: 6px 12px 6px 26px;
+    cursor: pointer;
+    position: relative;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background .1s ease, color .1s ease;
+}
+.cl-pick-opt.in { padding-left: 30px; }
+.cl-pick-opt.hot { background: rgba(159, 182, 216, .16); color: #ffffff; }
+.cl-pick-opt.sel { font-weight: 600; color: #b7cef0; background: rgba(159, 182, 216, .1); }
+.cl-pick-opt.sel.hot { background: rgba(159, 182, 216, .22); color: #ffffff; }
+.cl-pick-opt.sel::before {
+    content: "✓";
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    color: #9fb6d8;
+}
+.cl-pick-opt.off { opacity: .42; cursor: default; }
+@keyframes cl-pick-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes cl-pick-out { to { opacity: 0; transform: translateY(-3px) scale(.98); } }
+
+/* Custom sleek dark number steppers replacing white native spin buttons */
+.character-lens input[type="number"]::-webkit-outer-spin-button,
+.character-lens input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.character-lens input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+.character-lens .cl-numwrap {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+}
+.character-lens .cl-numwrap input[type="number"] {
+    width: 100%;
+    padding-right: 26px !important;
+    margin-bottom: 0;
+}
+.character-lens .cl-numwrap.margin-b-10,
+.character-lens .cl-numwrap:has(> input.margin-b-10) {
+    margin-bottom: 10px;
+}
+.character-lens .cl-spinners {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    bottom: 3px;
+    width: 20px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 4px;
+    overflow: hidden;
+    border-left: 1px solid rgba(255, 255, 255, .1);
+    background: rgba(255, 255, 255, .04);
+}
+.character-lens .cl-spin-btn {
+    flex: 1 1 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    color: rgba(215, 224, 240, .72);
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+}
+.character-lens .cl-spin-btn + .cl-spin-btn {
+    border-top: 1px solid rgba(255, 255, 255, .08);
+}
+.character-lens .cl-spin-btn:hover {
+    background: rgba(159, 182, 216, .22);
+    color: #ffffff;
+}
+.character-lens .cl-spin-btn:active {
+    background: rgba(159, 182, 216, .34);
+}
+.character-lens .cl-numwrap input[type="number"]:disabled ~ .cl-spinners {
+    opacity: .35;
+    pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .cl-pick, .cl-pick.closing, .character-lens select:not([multiple]):not([size]), .cl-pick-opt, .character-lens .cl-spin-btn {
+        animation: none;
+        transition: none;
+    }
+}
