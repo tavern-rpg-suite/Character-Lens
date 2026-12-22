@@ -1,9 +1,9 @@
 # 🔍 Character Lens
 
-<img width="2720" height="1530" alt="Gemini_Generated_Image_e22bfd7e8353a1fc" src="https://github.com/user-attachments/assets/3303882b-335f-426e-837d-c543dacf0186" />
+<img width="1671" height="941" alt="a1a13f98-47fa-4719-bcf6-b8010b748ece" src="https://github.com/user-attachments/assets/7f60338a-dcc3-48ed-bdda-339ba6a191a9" />
+
 
 A SillyTavern extension in two halves that share one thing: **a picture of who your character is.**
-
 
 **Character Lens** reads a character card and writes a short *performance guide* — not a summary, but how this person should come across in a scene — and keeps it in the model's context while you play. This helps cold, analytical characters behave more naturally.
 
